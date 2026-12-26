@@ -93,6 +93,30 @@ pipeline {
                 }
             }
         }
+
+        stage('Trivy Security Scan') {
+            steps {
+                script {
+                    def services = [
+                        'auth-service',
+                        'product-service',
+                        'inventory-service',
+                        'order-service'
+                    ]
+
+                    for (svc in services) {
+                        sh """
+                            echo "Scanning ${svc}"
+
+                            trivy image \
+                              --severity HIGH,CRITICAL \
+                              --exit-code 0 \
+                              tanweerkhan/${svc}:${BUILD_NUMBER}
+                        """
+                    }
+                }
+            }
+        }
     }
 }
 
