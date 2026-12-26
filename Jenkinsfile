@@ -187,27 +187,52 @@ pipeline {
         stage('Kubernetes Troubleshooting') {
             steps {
                 sh '''
+                    set -e
+
                     export KUBECONFIG=/var/lib/jenkins/.kube/config
 
-                    echo "Deployment status:"
-                    kubectl get deployments
+                    echo "========== DEPLOYMENT STATUS =========="
+                    timeout 30s kubectl get deployments -o wide
 
-                    echo "Pod status:"
-                    kubectl get pods -o wide
+                    echo "========== POD STATUS =========="
+                    timeout 30s kubectl get pods -o wide
 
-                    echo "Service status:"
-                    kubectl get services
+                    echo "========== SERVICE STATUS =========="
+                    timeout 30s kubectl get services
 
-                    echo "Recent Kubernetes events:"
+                    echo "========== POD DETAILS =========="
+                    kubectl describe pods
+
+                    echo "========== KUBERNETES EVENTS =========="
                     kubectl get events \
                       --sort-by=.metadata.creationTimestamp
 
-                    echo "Application logs:"
-                    kubectl logs deployment/auth-service \
-                      --tail=50 || true
+                    echo "========== APPLICATION LOGS =========="
+                    for svc in auth-service product-service inventory-service order-service
+                    do
+                        echo "Logs for $svc"
+                        kubectl logs deployment/$svc \
+                          --all-pods=true \
+                          --tail=50 || true
+                    done
+
+                    echo "========== TROUBLESHOOTING COMPLETED =========="
                 '''
             }
         }
     }
-}
 
+    post {
+        success {
+            echo 'CI/CD Pipeline completed successfully!'
+        }
+
+        failure {
+            echo 'CI/CD Pipeline failed. Please check Jenkins console logs.'
+        }
+
+        always {
+            echo 'Pipeline execution finished.'
+        }
+    }
+}
