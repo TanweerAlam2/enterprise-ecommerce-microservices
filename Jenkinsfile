@@ -2,7 +2,7 @@ pipeline {
     agent any
     tools { jdk 'JDK21'; maven 'Maven3' }
     environment {
-        IMAGE_PREFIX = 'your-dockerhub-user'
+        IMAGE_PREFIX = 'tanweerkhan'
         VERSION = "1.${BUILD_NUMBER}"
     }
     stages {
