@@ -104,11 +104,28 @@ pipeline {
                         'order-service'
                     ]
 
+                    sh '''
+                        set -e
+
+                        mkdir -p /var/lib/jenkins/trivy-tmp
+                        mkdir -p /var/lib/jenkins/trivy-cache
+
+                        export TMPDIR=/var/lib/jenkins/trivy-tmp
+
+                        echo "Checking available storage"
+                        df -h /var/lib/jenkins
+                    '''
+
                     for (svc in services) {
                         sh """
+                            set -e
+
+                            export TMPDIR=/var/lib/jenkins/trivy-tmp
+
                             echo "Scanning ${svc}"
 
                             trivy image \
+                              --cache-dir /var/lib/jenkins/trivy-cache \
                               --severity HIGH,CRITICAL \
                               --exit-code 0 \
                               tanweerkhan/${svc}:${BUILD_NUMBER}
@@ -119,4 +136,3 @@ pipeline {
         }
     }
 }
-
