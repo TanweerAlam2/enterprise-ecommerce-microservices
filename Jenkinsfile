@@ -144,17 +144,22 @@ pipeline {
                 sh '''
                     set -e
 
+                    export KUBECONFIG=/var/lib/jenkins/.kube/config
+
                     echo "Checking Kubernetes connection..."
+
+                    kubectl config current-context
                     kubectl get nodes
 
                     echo "Deploying microservices..."
+
                     kubectl apply -f k8s/
 
                     echo "Checking deployments..."
                     kubectl get deployments
 
                     echo "Checking pods..."
-                    kubectl get pods
+                    kubectl get pods -o wide
 
                     echo "Checking services..."
                     kubectl get services
@@ -166,6 +171,8 @@ pipeline {
             steps {
                 sh '''
                     set -e
+
+                    export KUBECONFIG=/var/lib/jenkins/.kube/config
 
                     kubectl rollout status deployment/auth-service --timeout=180s
                     kubectl rollout status deployment/product-service --timeout=180s
@@ -180,6 +187,8 @@ pipeline {
         stage('Kubernetes Troubleshooting') {
             steps {
                 sh '''
+                    export KUBECONFIG=/var/lib/jenkins/.kube/config
+
                     echo "Deployment status:"
                     kubectl get deployments
 
@@ -201,3 +210,4 @@ pipeline {
         }
     }
 }
+
