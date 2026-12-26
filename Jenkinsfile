@@ -138,5 +138,66 @@ pipeline {
                 }
             }
         }
+
+        stage('Kubernetes Deployment') {
+            steps {
+                sh '''
+                    set -e
+
+                    echo "Checking Kubernetes connection..."
+                    kubectl get nodes
+
+                    echo "Deploying microservices..."
+                    kubectl apply -f k8s/
+
+                    echo "Checking deployments..."
+                    kubectl get deployments
+
+                    echo "Checking pods..."
+                    kubectl get pods
+
+                    echo "Checking services..."
+                    kubectl get services
+                '''
+            }
+        }
+
+        stage('Kubernetes Rollout Status') {
+            steps {
+                sh '''
+                    set -e
+
+                    kubectl rollout status deployment/auth-service --timeout=180s
+                    kubectl rollout status deployment/product-service --timeout=180s
+                    kubectl rollout status deployment/inventory-service --timeout=180s
+                    kubectl rollout status deployment/order-service --timeout=180s
+
+                    echo "All microservices deployed successfully!"
+                '''
+            }
+        }
+
+        stage('Kubernetes Troubleshooting') {
+            steps {
+                sh '''
+                    echo "Deployment status:"
+                    kubectl get deployments
+
+                    echo "Pod status:"
+                    kubectl get pods -o wide
+
+                    echo "Service status:"
+                    kubectl get services
+
+                    echo "Recent Kubernetes events:"
+                    kubectl get events \
+                      --sort-by=.metadata.creationTimestamp
+
+                    echo "Application logs:"
+                    kubectl logs deployment/auth-service \
+                      --tail=50 || true
+                '''
+            }
+        }
     }
 }
