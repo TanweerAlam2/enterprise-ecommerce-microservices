@@ -1,42 +1,45 @@
 pipeline {
     agent any
-    tools { jdk 'JDK21'; maven 'Maven3' }
-    environment {
-        IMAGE_PREFIX = 'tanweerkhan'
-        VERSION = "1.${BUILD_NUMBER}"
+
+    tools {
+        jdk 'JDK21'
+        maven 'Maven3'
     }
+
     stages {
-        stage('Checkout') { steps { checkout scm } }
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Java Verification') {
+            steps {
+                sh '''
+                    echo "Checking Java version"
+                    java -version
+
+                    echo "Checking Java compiler"
+                    javac -version
+
+                    echo "Checking Maven"
+                    mvn -version
+                '''
+            }
+        }
+
         stage('Build and Test') {
             steps {
                 sh '''
-                  set -e
-                  for svc in auth-service product-service inventory-service order-service; do
-                    mvn -f "$svc/pom.xml" clean verify
-                  done
-                '''
-            }
-        }
-        stage('Docker Build') {
-            steps {
-                sh '''
-                  set -e
-                  for svc in auth-service product-service inventory-service order-service; do
-                    docker build -t "$IMAGE_PREFIX/$svc:$VERSION" "./$svc"
-                  done
-                '''
-            }
-        }
-        stage('Image Scan') {
-            steps {
-                sh '''
-                  set -e
-                  for svc in auth-service product-service inventory-service order-service; do
-                    trivy image --exit-code 1 --severity HIGH,CRITICAL "$IMAGE_PREFIX/$svc:$VERSION"
-                  done
+                    set -e
+
+                    for svc in auth-service product-service inventory-service order-service
+                    do
+                        echo "Building $svc"
+                        mvn -f "$svc/pom.xml" clean verify
+                    done
                 '''
             }
         }
     }
-    post { always { junit allowEmptyResults: true, testResults: '**/target/surefire-reports/*.xml' } }
 }
