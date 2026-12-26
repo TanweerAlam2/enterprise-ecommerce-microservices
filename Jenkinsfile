@@ -122,10 +122,14 @@ pipeline {
 
                             export TMPDIR=/var/lib/jenkins/trivy-tmp
 
+                            echo "================================"
                             echo "Scanning ${svc}"
+                            echo "================================"
 
                             trivy image \
                               --cache-dir /var/lib/jenkins/trivy-cache \
+                              --timeout 15m \
+                              --parallel 2 \
                               --severity HIGH,CRITICAL \
                               --exit-code 0 \
                               tanweerkhan/${svc}:${BUILD_NUMBER}
