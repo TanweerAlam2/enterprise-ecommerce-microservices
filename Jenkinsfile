@@ -1,3 +1,4 @@
+```groovy
 pipeline {
     agent any
 
@@ -7,6 +8,7 @@ pipeline {
     }
 
     stages {
+
         stage('Checkout') {
             steps {
                 checkout scm
@@ -41,5 +43,57 @@ pipeline {
                 '''
             }
         }
+
+        stage('Docker Build') {
+            steps {
+                script {
+                    def services = [
+                        'auth-service',
+                        'product-service',
+                        'inventory-service',
+                        'order-service'
+                    ]
+
+                    for (svc in services) {
+                        sh """
+                            docker build \
+                              -t tanweerkhan/${svc}:${BUILD_NUMBER} \
+                              -t tanweerkhan/${svc}:latest \
+                              -f ${svc}/Dockerfile ${svc}
+                        """
+                    }
+                }
+            }
+        }
+
+        stage('Docker Hub Push') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-credentials',
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_PASS'
+                    )
+                ]) {
+                    sh '''
+                        set -e
+
+                        echo "$DOCKER_PASS" | docker login \
+                          -u "$DOCKER_USER" --password-stdin
+
+                        for svc in auth-service product-service inventory-service order-service
+                        do
+                            echo "Pushing $svc"
+
+                            docker push tanweerkhan/$svc:$BUILD_NUMBER
+                            docker push tanweerkhan/$svc:latest
+                        done
+
+                        docker logout
+                    '''
+                }
+            }
+        }
     }
 }
+```
